@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mattelsa® NFT Store — Simulación</title>
+<meta name="description" content="Demo local: tienda + NFT wearables. Simulación, sin conexión a blockchains." />
+<style>
+  /* ---------- Paleta y tipografía ---------- */
+  :root{
+    --bg:#f6f8fa;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --text:#0f172a;
+    --accent:#00558F;      /* botón principal */
+    --muted-border:#e6eef6;
+    --success:#047857;
+    --danger:#b91c1c;
+    --radius:12px;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1200px;margin:18px auto;padding:18px}
+
+  /* header */
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:36px;height:36px;border-radius:8px;background:white;border:1px solid var(--muted-border);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent);box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+  h1{font-size:16px;margin:0}
+  .subtitle{font-size:13px;color:var(--muted);margin-top:2px}
+
+  /* layout principal */
+  .layout{display:grid;grid-template-columns:1fr 360px;gap:18px}
+  @media(max-width:1000px){ .layout{grid-template-columns:1fr} }
+
+  /* top filters */
+  .filters{display:flex;gap:8px;align-items:center;margin:12px 0 6px;flex-wrap:wrap}
+  .tab{background:transparent;border:1px solid var(--muted-border);padding:8px 12px;border-radius:999px;font-weight:700;color:var(--text);cursor:pointer}
+  .tab.active{background:var(--card);border-color:var(--accent);color:var(--accent);box-shadow:0 4px 14px rgba(2,6,23,0.06)}
+  .search{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .input-search{padding:8px 10px;border-radius:8px;border:1px solid var(--muted-border);background:white}
+
+  /* grid productos */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:1100px){ .grid{grid-template-columns:repeat(2,1fr)} }
+  @media(max-width:700px){ .grid{grid-template-columns:1fr} }
+
+  .card{background:var(--card);border-radius:var(--radius);padding:12px;border:1px solid var(--muted-border);display:flex;flex-direction:column;gap:10px}
+  .imgwrap{background:#0f172a;color:white;height:180px;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+  .imgwrap canvas{width:100%;height:100%;display:block}
+
+  .meta{display:flex;justify-content:space-between;align-items:center}
+  .title{font-weight:700}
+  .price{font-weight:800;color:var(--accent)}
+  .desc{color:var(--muted);font-size:13px}
+
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  select, input[type="number"]{padding:8px;border-radius:8px;border:1px solid var(--muted-border);background:#fff}
+  button{cursor:pointer;border:0;padding:9px 12px;border-radius:10px;font-weight:700}
+  .btn-primary{background:var(--accent);color:white}
+  .btn-ghost{background:white;border:1px solid var(--muted-border);color:var(--text)}
+
+  /* sidebar carrito */
+  aside.panel{position:sticky;top:18px;background:var(--card);padding:14px;border-radius:12px;border:1px solid var(--muted-border)}
+  .wallet{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .avatar{width:46px;height:46px;border-radius:10px;background:linear-gradient(180deg,#fff,#f3f7fa);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent)}
+  .muted{color:var(--muted);font-size:13px}
+
+  .cart-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .cart-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:#fbfdff;border:1px dashed var(--muted-border)}
+  .cart-qty{font-size:13px;color:var(--muted)}
+
+  .checkout-area{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .total{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:18px}
+  .small-note{font-size:12px;color:var(--muted);margin-top:8px}
+
+  footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}
+
+  /* badge y nuevas */
+  .badge{display:inline-block;background:#f0f9ff;color:var(--accent);padding:6px 8px;border-radius:999px;font-weight:800;font-size:13px}
+
+  /* accesibilidad focus */
+  button:focus, select:focus, input:focus { outline:3px solid rgba(0,85,143,0.12); outline-offset:2px; }
+</style>
+</head>
+<body>
+  <div class="wrap" role="main">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">M</div>
+        <div>
+          <h1>Mattelsa® NFT</h1>
+          <div class="subtitle">Prenda digital · Acceso VIP · Descuento exclusivo — Demo local</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="muted">Moneda: <strong>COP</strong></div>
+        <div class="badge">Acceso VIP</div>
+      </div>
+    </header>
+
+    <!-- filtros y layout -->
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap" aria-hidden>
+      <div class="filters" role="tablist" aria-label="Categorías">
+        <button class="tab active" data-filter="all" role="tab" aria-selected="true">Todo</button>
+        <button class="tab" data-filter="vip" role="tab">Acceso VIP</button>
+        <button class="tab" data-filter="wearable" role="tab">Prenda digital</button>
+        <button class="tab" data-filter="discount" role="tab">Descuento</button>
+      </div>
+
+      <div class="search" style="margin-left:auto">
+        <input id="q" class="input-search" placeholder="Buscar producto..." aria-label="Buscar producto" />
+      </div>
+    </div>
+
+    <div class="layout" style="margin-top:12px">
+      <!-- CATALOGO -->
+      <section aria-labelledby="catalogo-title">
+        <h2 id="catalogo-title" style="margin:6px 0 12px">Catálogo</h2>
+        <div class="grid" id="grid"></div>
+      </section>
+
+      <!-- SIDEBAR -->
+      <aside class="panel" aria-labelledby="carrito-title">
+        <h3 id="carrito-title" style="margin:0 0 8px">Carrito</h3>
+
+        <div class="wallet" aria-hidden>
+          <div class="avatar" id="avatar">G</div>
+          <div>
+            <div style="font-weight:800" id="buyerName">Comprador demo</div>
+            <div class="muted">Wallet: <span id="walletId">guest-1234</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="muted">Saldo simulado</div>
+            <div style="font-weight:800" id="balance">COP 500.000</div>
+          </div>
+          <div>
+            <button class="btn-ghost" id="btnTopUp">Recargar</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="muted">Items</div>
+          <div class="cart-list" id="cartList">
+            <div class="muted">Tu carrito está vacío</div>
+          </div>
+        </div>
+
+        <div class="checkout-area">
+          <div style="display:flex;justify-content:space-between">
+            <div class="muted">Subtotal</div><div id="subtotal">COP 0</div>
+          </div>
+          <div style="display:flex;justify-content:space-between">
+            <div class="muted">Descuento NFT</div><div id="discount">COP 0</div>
+          </div>
+          <div class="total">
+            <div>Total</div><div id="total">COP 0</div>
+          </div>
+
+          <div style="display:flex;gap:8px">
+            <button class="btn-primary" id="btnCheckout">Completar compra + Mint</button>
+            <button class="btn-ghost" id="btnClear">Limpiar</button>
+          </div>
+
+          <div class="small-note">*Simulación local — no hay pagos reales. Los NFTs generados quedan como archivos descargables.</div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Mattelsa® Demo · NFTs locales · Imágenes generadas en canvas</footer>
+  </div>
+
+<script>
+/* =========================
+   Datos de productos (3)
+   Coinciden con la imagen que pediste:
+   - Camiseta Negra Nonstandard
+   - Gorra Blanca/Verde Mattelsa.Corp
+   - Camiseta Gris HMNENG
+   ========================= */
+const PRODUCTS = [
+  {
+    id: "TSHIRT-BLK-001",
+    title: "Camiseta Negra Nonstandard",
+    price: 49000,
+    type: "wearable",
+    tags: ["prenda_digital"],
+    desc: "Corte clásico; tipografía gótica minimal."
+  },
+  {
+    id: "CAP-WHT-002",
+    title: "Gorra Blanca/Verde Mattelsa.Corp",
+    price: 39000,
+    type: "accessory",
+    tags: ["prenda_digital","vip"],
+    desc: "Baseball cap con bordado frontal corporativo."
+  },
+  {
+    id: "TSHIRT-GRY-003",
+    title: "Camiseta Gris HMNENG",
+    price: 59000,
+    type: "wearable",
+    tags: ["vip"],
+    desc: "Oversize, logo central HMNENG."
+  }
+];
+
+/* =========================
+   Estado local y persistencia
+   ========================= */
+const LSK = "mattelsa_demo_v2";
+let STATE = {
+  wallet: {
+    id: "guest-" + Math.random().toString(36).slice(2,8).toUpperCase(),
+    balance: 500000,
+    nfts: []
+  },
+  cart: []
+};
+function load(){ try{ const s=localStorage.getItem(LSK); if(s) STATE = JSON.parse(s);}catch(e){console.warn(e);} }
+function save(){ localStorage.setItem(LSK, JSON.stringify(STATE)); }
+load();
+
+/* util: uuid v4 */
+function uuidv4(){
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){
+    const r = crypto.getRandomValues(new Uint8Array(1))[0] & 15;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
+
+/* util: sha256 hex */
+async function sha256Hex(str){
+  const buf = new TextEncoder().encode(str);
+  const hash = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+/* ----- DOM refs ----- */
+const grid = document.getElementById('grid');
+const cartList = document.getElementById('cartList');
+const subtotalEl = document.getElementById('subtotal');
+const discountEl = document.getElementById('discount');
+const totalEl = document.getElementById('total');
+const balanceEl = document.getElementById('balance');
+const walletIdEl = document.getElementById('walletId');
+const btnCheckout = document.getElementById('btnCheckout');
+const btnClear = document.getElementById('btnClear');
+const btnTopUp = document.getElementById('btnTopUp');
+const qInput = document.getElementById('q');
+
+/* inicializar UI con estado */
+function initUI(){
+  document.getElementById('avatar').textContent = STATE.wallet.id.slice(0,1);
+  document.getElementById('buyerName').textContent = "Comprador demo";
+  walletIdEl.textContent = STATE.wallet.id;
+  balanceEl.textContent = 'COP ' + STATE.wallet.balance.toLocaleString();
+  renderProducts();
+  renderCart();
+}
+initUI();
+
+/* -------------- Render productos -------------- */
+function makeCanvasForProduct(p, w=720, h=480){
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  // fondo claro tipo tienda
+  ctx.fillStyle = "#f8fafc"; ctx.fillRect(0,0,w,h);
+  // top bar marca
+  ctx.fillStyle = "#fff"; ctx.fillRect(0,0,w,62);
+  ctx.fillStyle = "#0f172a"; ctx.font = "700 20px Inter, Arial"; ctx.fillText("Mattelsa", 18, 40);
+  // central shape (prenda)
+  ctx.save(); ctx.translate(w/2, h/2 + 16);
+  // shape depending on type
+  const boxW = Math.floor(w*0.6), boxH = Math.floor(h*0.45);
+  ctx.fillStyle = "#ffffff";
+  roundRect(ctx, -boxW/2, -boxH/2, boxW, boxH, 16, true, true);
+  ctx.strokeStyle = "#e6eef6"; ctx.lineWidth = 6; ctx.stroke();
+
+  // draw small logo / hearts for variation
+  if(p.id.startsWith('TSHIRT-GRY')){
+    ctx.fillStyle = "#111827"; ctx.font="700 24px Inter, Arial"; ctx.fillText("HMNENG", -40, 6);
+  } else if(p.id.startsWith('CAP')){
+    // draw a cap silhouette
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.ellipse(0, 10, 90, 40, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font="700 18px Inter, Arial"; ctx.fillText("Logo", -22, 16);
+  } else {
+    ctx.fillStyle = "#111827"; ctx.font="700 20px Inter, Arial"; ctx.fillText("Nonstandard", -56, 6);
+  }
+  ctx.restore();
+
+  // footer text
+  ctx.fillStyle = "#6b7280"; ctx.font = "600 14px Inter, Arial"; ctx.fillText(p.title, 18, h-26);
+  ctx.fillStyle = "#00558F"; ctx.font = "800 16px Inter, Arial"; ctx.fillText("COP " + p.price.toLocaleString(), w-200, h-26);
+
+  return c;
+}
+function roundRect(ctx,x,y,w,h,r,fill,stroke){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  if(fill) ctx.fill(); if(stroke) ctx.stroke();
+}
+
+/* function to render all product cards */
+function renderProducts(filterText='', filterCategory='all'){
+  grid.innerHTML = '';
+  const q = (filterText||'').toLowerCase();
+  for(const p of PRODUCTS){
+    // category filter
+    if(filterCategory === 'vip' && !p.tags.includes('vip')) continue;
+    if(filterCategory === 'wearable' && !p.tags.includes('prenda_digital') && !p.type==='wearable') {
+      // still allow wearable type
+    }
+    // search filter
+    if(q && !(p.title.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q))) continue;
+
+    const card = document.createElement('div'); card.className='card';
+    const imgwrap = document.createElement('div'); imgwrap.className='imgwrap';
+    const canvas = makeCanvasForProduct(p);
+    imgwrap.appendChild(canvas);
+
+    const meta = document.createElement('div'); meta.className='meta';
+    meta.innerHTML = `<div class="title">${p.title}</div><div class="price">COP ${p.price.toLocaleString()}</div>`;
+
+    const desc = document.createElement('div'); desc.className='desc'; desc.textContent = p.desc;
+
+    // controls: talla selector + tipo NFT + add cart + mint
+    const controls = document.createElement('div'); controls.className='controls';
+
+    // talla select (S/M/L) - example
+    const sizeSel = document.createElement('select');
+    sizeSel.setAttribute('aria-label','Talla');
+    ['S','M','L','XL'].forEach(sz => { const o=document.createElement('option'); o.value=sz; o.textContent=sz; sizeSel.appendChild(o); });
+
+    // tipo de NFT select (pase VIP, prenda digital, pack)
+    const nftSel = document.createElement('select');
+    nftSel.setAttribute('aria-label','Tipo de NFT');
+    const opt1=document.createElement('option'); opt1.value='prenda_digital'; opt1.textContent='Prenda digital (Avatar)';
+    const opt2=document.createElement('option'); opt2.value='acceso_vip'; opt2.textContent='Acceso VIP (+$30.000)';
+    nftSel.appendChild(opt1); nftSel.appendChild(opt2);
+
+    // price display adjustment
+    const priceWrap = document.createElement('div'); priceWrap.style.display='flex'; priceWrap.style.flexDirection='column';
+    const addBtn = document.createElement('button'); addBtn.className='btn-primary'; addBtn.textContent='Añadir al carrito';
+    const mintBtn = document.createElement('button'); mintBtn.className='btn-ghost'; mintBtn.textContent='Mint NFT (solo imagen)';
+
+    // click handlers
+    addBtn.addEventListener('click', ()=>{
+      addToCart(p, sizeSel.value, nftSel.value);
+    });
+    mintBtn.addEventListener('click', ()=>mintDirectFromCard(p, canvas, nftSel.value));
+
+    controls.appendChild(sizeSel);
+    controls.appendChild(nftSel);
+    controls.appendChild(addBtn);
+    controls.appendChild(mintBtn);
+
+    card.appendChild(imgwrap);
+    card.appendChild(meta);
+    card.appendChild(desc);
+    card.appendChild(controls);
+    grid.appendChild(card);
+  }
+}
+
+/* ---------------- Cart logic ---------------- */
+function addToCart(product, size='M', nftType='prenda_digital'){
+  STATE.cart.push({ productId: product.id, title: product.title, price: product.price, size, nftType, qty:1 });
+  save(); renderCart();
+  alert(`"${product.title}" agregado al carrito.`);
+}
+function renderCart(){
+  cartList.innerHTML = '';
+  if(STATE.cart.length === 0){
+    cartList.innerHTML = '<div class="muted">Tu carrito está vacío</div>';
+  } else {
+    STATE.cart.forEach((it, idx)=>{
+      const div = document.createElement('div'); div.className='cart-item';
+      div.innerHTML = `<div>
+        <div style="font-weight:700">${it.title}</div>
+        <div class="cart-qty">Talla: ${it.size} · Tipo NFT: ${it.nftType}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-weight:800">COP ${it.price.toLocaleString()}</div>
+        <div style="margin-top:6px"><button class="btn-ghost" data-idx="${idx}">Quitar</button></div>
+      </div>`;
+      cartList.appendChild(div);
+      div.querySelector('button').addEventListener('click', ()=>{
+        STATE.cart.splice(idx,1); save(); renderCart();
+      });
+    });
+  }
+  updateTotals();
+}
+
+/* compute discount: si posee al menos 1 NFT => 12% off, si posee NFT de producto "TSHIRT-BLK-001" => +5% */
+function computeDiscount(subtotal){
+  if(STATE.wallet.nfts.length === 0) return { amount:0, rate:0, reason:"Sin NFT" };
+  let rate = 0.12;
+  if(STATE.wallet.nfts.some(n => n.productId === 'TSHIRT-BLK-001')) rate += 0.05;
+  const amount = Math.round(subtotal * rate);
+  return { amount, rate, reason: `Pase NFT (${Math.round(rate*100)}%)` };
+}
+function updateTotals(){
+  const subtotal = STATE.cart.reduce((s,i)=>s + (i.price * (i.qty||1)), 0);
+  const disc = computeDiscount(subtotal);
+  const total = subtotal - disc.amount;
+  subtotalEl.textContent = 'COP ' + subtotal.toLocaleString();
+  discountEl.textContent = 'COP ' + disc.amount.toLocaleString();
+  totalEl.textContent = 'COP ' + total.toLocaleString();
+  balanceEl.textContent = 'COP ' + STATE.wallet.balance.toLocaleString();
+}
+
+/* ------------- Mint / Metadata ------------- */
+/* Mint directo desde tarjeta: genera metadata + imagen PNG y lo guarda en wallet.nfts */
+async function mintDirectFromCard(product, canvas, nftType){
+  if(!confirm('Mintear NFT local para "' + product.title + '"? (demo local)')) return;
+  const png = canvas.toDataURL('image/png');
+  const tokenId = uuidv4();
+  const metadata = {
+    tokenId,
+    productId: product.id,
+    title: product.title,
+    nftType,
+    issuedAt: new Date().toISOString(),
+    imageData: png
+  };
+  const fingerprint = await sha256Hex(JSON.stringify({tokenId,productId:metadata.productId,issuedAt:metadata.issuedAt}));
+  const nft = { ...metadata, fingerprint };
+  STATE.wallet.nfts.push(nft);
+  save();
+  renderCart(); updateTotals(); renderWalletNFTs();
+  alert('NFT creado: ' + tokenId + '\nHuella (SHA-256): ' + fingerprint.slice(0,16) + '...');
+}
+
+/* Mint en checkout: mintea cada item del carrito como NFT (simulado) y descarga los archivos */
+btnCheckout.addEventListener('click', async ()=>{
+  if(STATE.cart.length === 0){ alert('El carrito está vacío'); return; }
+  // calcular total
+  const subtotal = STATE.cart.reduce((s,i)=>s + (i.price*(i.qty||1)), 0);
+  const disc = computeDiscount(subtotal);
+  const total = subtotal - disc.amount;
+  if(STATE.wallet.balance < total){ alert('Saldo insuficiente. Recarga.'); return; }
+  if(!confirm(`Pagar (simulado) COP ${total.toLocaleString()} y mintear ${STATE.cart.length} NFT(s)?`)) return;
+
+  // débito
+  STATE.wallet.balance -= total;
+
+  // por cada item, generar NFT
+  for(const it of STATE.cart){
+    // generar imagen canvas para producto correspondiente
+    const product = PRODUCTS.find(p=>p.id === it.productId);
+    const canvas = makeCanvasForProduct(product);
+    const png = canvas.toDataURL('image/png');
+    const tokenId = uuidv4();
+    const metadata = {
+      tokenId,
+      productId: product.id,
+      title: product.title,
+      size: it.size,
+      nftType: it.nftType,
+      pricePaid: it.price,
+      issuedAt: new Date().toISOString()
+    };
+    const fingerprint = await sha256Hex(JSON.stringify({tokenId, productId: metadata.productId, issuedAt: metadata.issuedAt}));
+    const nft = { ...metadata, fingerprint, imageData: png };
+    STATE.wallet.nfts.push(nft);
+
+    // descargar metadata automáticamente (opcional)
+    downloadBlob(JSON.stringify(nft, null, 2), `${tokenId}_metadata.json`, 'application/json');
+    // y la imagen
+    downloadDataURL(png, `${tokenId}.png`);
+  }
+
+  // vaciar carrito
+  STATE.cart = [];
+  save();
+  renderCart();
+  renderWalletNFTs();
+  alert('Pago y minting completados. NFTs descargados (JSON + PNG).');
+});
+
+/* helper: descargar dataURL y blob */
+function downloadDataURL(dataURL, filename){
+  const a = document.createElement('a'); a.href = dataURL; a.download = filename; a.click();
+}
+function downloadBlob(content, filename, mime){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* show NFTs in wallet area (small console-like) */
+function renderWalletNFTs(){
+  // small console: append count to buyerName
+  const n = STATE.wallet.nfts.length;
+  document.getElementById('buyerName').textContent = `Comprador demo (${n} NFTs)`;
+  balanceEl.textContent = 'COP ' + STATE.wallet.balance.toLocaleString();
+  walletIdEl.textContent = STATE.wallet.id;
+}
+
+/* top up */
+btnTopUp.addEventListener('click', ()=>{
+  const v = prompt('Monto a recargar (COP)', '100000');
+  const n = parseInt(v||'0',10);
+  if(!n || n<=0) return alert('Monto inválido');
+  STATE.wallet.balance += n; save(); renderWalletNFTs(); updateTotals(); alert('Recargado: COP ' + n.toLocaleString());
+});
+
+/* clear */
+btnClear.addEventListener('click', ()=>{
+  if(!confirm('Limpiar carrito y balance? Los NFTs permanecerán.')) return;
+  STATE.cart = []; STATE.wallet.balance = 500000; save(); renderCart(); renderWalletNFTs();
+});
+
+/* search & filters */
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const filter = t.dataset.filter;
+    renderProducts(qInput.value || '', filter);
+  });
+});
+qInput.addEventListener('input', ()=> {
+  const activeTab = document.querySelector('.tab.active').dataset.filter || 'all';
+  renderProducts(qInput.value || '', activeTab);
+});
+
+/* mint direct from card uses already implemented function but we also want render wallet at start */
+renderWalletNFTs();
+updateTotals();
+
+/* save state on unload */
+window.addEventListener('beforeunload', ()=> save());
+
+/* small helper: renderProducts without filters on load */
+renderProducts();
+
+/* ============================
+   NOTAS EN EL CÓDIGO (resumen)
+   - Este archivo es 100% local; no se conecta a APIs externas.
+   - Los NFTs generados se guardan en STATE.wallet.nfts y se descargan como JSON/PNG.
+   - Puedes modificar PRODUCTS para añadir más items y precios.
+   - Para usar imágenes reales, sustituye makeCanvasForProduct por carga de <img> desde URL local.
+   ============================ */
+</script>
+</body>
+</html>
